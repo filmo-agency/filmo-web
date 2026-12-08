@@ -14,10 +14,23 @@ const bands = Array.from({ length: 16 });
   const transitionKey = 'filmo-page-lines';
   let navigating = false;
   let openingTimer: number | undefined;
+  let navigationTimer: number | undefined;
 
   function finishOpening() {
     window.clearTimeout(openingTimer);
     root.classList.remove('is-lines-entering', 'is-lines-opening');
+  }
+
+  function resetTransition() {
+    navigating = false;
+    window.clearTimeout(navigationTimer);
+    window.clearTimeout(openingTimer);
+    root.classList.remove('is-lines-closing', 'is-lines-entering', 'is-lines-opening');
+    try {
+      sessionStorage.removeItem(transitionKey);
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
   }
 
   function isPageLink(link: HTMLAnchorElement, event: MouseEvent) {
@@ -59,7 +72,7 @@ const bands = Array.from({ length: 16 });
     }
     navigating = true;
     root.classList.add('is-lines-closing');
-    window.setTimeout(() => { location.href = link.href; }, 360);
+    navigationTimer = window.setTimeout(() => { location.href = link.href; }, 360);
   });
 
   bands[0]?.addEventListener('animationend', (event) => {
@@ -67,7 +80,13 @@ const bands = Array.from({ length: 16 });
       finishOpening();
     }
   });
-  window.addEventListener('pageshow', revealDestination);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      resetTransition();
+      return;
+    }
+    revealDestination();
+  });
   revealDestination();
 </script>
 

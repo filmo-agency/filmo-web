@@ -14,10 +14,27 @@
   const transitionKey = 'filmo-page-transition';
   let navigating = false;
   let openingTimer: number | undefined;
+  let navigationTimer: number | undefined;
 
   function finishOpening() {
     window.clearTimeout(openingTimer);
     root.classList.remove('is-page-transition-entering', 'is-page-transition-opening');
+  }
+
+  function resetTransition() {
+    navigating = false;
+    window.clearTimeout(navigationTimer);
+    window.clearTimeout(openingTimer);
+    root.classList.remove(
+      'is-page-transition-closing',
+      'is-page-transition-entering',
+      'is-page-transition-opening',
+    );
+    try {
+      sessionStorage.removeItem(transitionKey);
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
   }
 
   function isPageLink(link: HTMLAnchorElement, event: MouseEvent) {
@@ -40,7 +57,7 @@
     void transition.offsetWidth;
     requestAnimationFrame(() => {
       root.classList.add('is-page-transition-opening');
-      openingTimer = window.setTimeout(finishOpening, 1330);
+      openingTimer = window.setTimeout(finishOpening, 700);
     });
   }
 
@@ -58,10 +75,16 @@
     }
     navigating = true;
     root.classList.add('is-page-transition-closing');
-    window.setTimeout(() => { location.href = link.href; }, 820);
+    navigationTimer = window.setTimeout(() => { location.href = link.href; }, 440);
   });
 
-  window.addEventListener('pageshow', revealDestination);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      resetTransition();
+      return;
+    }
+    revealDestination();
+  });
   revealDestination();
 </script>
 
@@ -126,26 +149,26 @@
   .is-page-transition-closing .page-transition,
   .is-page-transition-entering .page-transition { display: block; }
   .is-page-transition-closing .page-transition-panel {
-    animation: page-transition-cover 800ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: page-transition-cover 420ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
   .is-page-transition-closing .page-transition-curve-top {
-    animation: page-transition-curve-in 800ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: page-transition-curve-in 420ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
   .is-page-transition-closing .page-transition-logo {
-    animation: page-transition-logo-in 400ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) 270ms both;
+    animation: page-transition-logo-in 220ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) 130ms both;
   }
 
   .is-page-transition-entering .page-transition-panel { transform: translateY(0); }
   .is-page-transition-entering .page-transition-curve-top { transform: scaleY(1); }
   .is-page-transition-entering .page-transition-logo { opacity: 1; }
   .is-page-transition-opening .page-transition-panel {
-    animation: page-transition-reveal 1250ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: page-transition-reveal 650ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
   .is-page-transition-opening .page-transition-curve-top {
-    animation: page-transition-curve-out 1250ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: page-transition-curve-out 650ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
   .is-page-transition-opening .page-transition-curve-bottom {
-    animation: page-transition-curve-out 1250ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: page-transition-curve-out 650ms var(--ease-filmo-reveal, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
 
   html.is-page-transition-closing,
